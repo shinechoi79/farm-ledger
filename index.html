@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>농사 장부</title>
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 돋보기 없이 읽히는 차분하고 또렷한 농사 통장
+   IDEA: 통장 정리 — 들어온 돈 / 나간 돈 / 남은 돈 세 줄
+   PICTURE: 첫 화면을 꽉 채우는 '이번 달 장부' 카드와 큰 버튼 세 개
+   COLOUR and TYPE: 흰 바탕·검은 글씨, 잎 초록(수입), 벽돌색(지출), Noto Sans KR 굵게, 본문 21px부터
+   LAYOUT: 한 줄 세로 흐름, 손가락 닿는 하단 큰 탭 */
+:root{color-scheme:light dark;--s:1;
+--bg:light-dark(#ffffff,#0e1310);--card:light-dark(#f1f5f0,#19211c);--ink:light-dark(#111111,#f5f5f3);
+--sub:light-dark(#2e2e2e,#dfe4e0);--line:light-dark(#b9c4bc,#45524a);
+--grn:light-dark(#11502a,#86e0a6);--grnbg:light-dark(#14532d,#1d6b3b);
+--red:light-dark(#9e2414,#ffa192);--redbg:light-dark(#a12a1c,#93301f);
+--blu:light-dark(#1b4a85,#9cc2ff);--blubg:light-dark(#1d4e89,#2b5c9d);--amb:light-dark(#9a5a00,#c98a1e);--ambbg:light-dark(#fff4dc,#2e2410);--warn:light-dark(#fff3c4,#3d3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{font-size:calc(21px * var(--s));-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) 0 calc(5.4rem + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--blu);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:600px;margin:0 auto}
+.top h1{margin:0;white-space:nowrap;font-size:min(1.45rem,8.5vw);font-weight:900;color:var(--grn);letter-spacing:-.02em}
+.tb{display:flex;gap:8px;align-items:center;flex:none}
+.iconb{flex:none;width:48px;height:48px;border:2px solid var(--line);background:var(--bg);border-radius:14px;display:grid;place-items:center}
+.iconb svg{width:24px;height:24px}.iconb.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.sizeb{flex:none;white-space:nowrap;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:.35rem .8rem;font-size:.9rem;font-weight:700;min-height:48px}
+.demo{max-width:600px;margin:4px auto 0;padding:.5rem 16px;background:var(--warn);font-size:.85rem;font-weight:700}
+h2{font-size:1.3rem;font-weight:900;margin:1.2rem 0 .6rem}
+.loading,.empty{font-size:1.15rem;padding:2rem 0;text-align:center;color:var(--sub)}
+.ledger{background:var(--card);border-radius:22px;padding:1.1rem 1.1rem .9rem;margin-top:.6rem;border:2px solid var(--line)}
+.ledger .m{font-size:1.1rem;font-weight:900;margin-bottom:.3rem}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;padding:.55rem 0;border-bottom:2px dashed var(--line)}
+.line:last-of-type{border-bottom:0}
+.line span{font-size:1.05rem;font-weight:700}
+.line b{margin-left:auto;max-width:100%;font-size:clamp(1.2rem,6.5vw,1.8rem);font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.in b{color:var(--grn)}.out b{color:var(--red)}
+.note{font-size:.82rem;color:var(--sub);margin:.4rem 0 0}
+.big3{display:grid;gap:12px;margin-top:1rem}
+.bb{border:0;border-radius:20px;min-height:4.8rem;padding:.5rem 1.1rem;font-size:1.35rem;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:flex-start;gap:.8rem;text-align:left}
+.bb span{display:flex;flex-direction:column;line-height:1.25}.bb small{font-size:.82rem;font-weight:500;margin-top:.2rem;opacity:.95}
+.bb.dia{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.bb.exp{background:var(--redbg)}.bb.ship{background:var(--grnbg)}.bb.inc{background:var(--blubg)}
+.bb svg{width:1.4rem;height:1.4rem}
+.list{list-style:none;margin:0;padding:0}
+.item{display:flex;flex-wrap:wrap;gap:.2rem .8rem;align-items:baseline;padding:.8rem .2rem;border-bottom:2px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.item .d{font-size:.95rem;font-weight:700;color:var(--sub);white-space:nowrap}
+.item .t{flex-basis:100%;font-size:1.05rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.item .a{margin-left:auto;font-size:1.15rem;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.a.inc,.a.ship{color:var(--grn)}.a.exp{color:var(--red)}
+.field{margin:1.2rem 0}
+.field>label,.lab{display:block;font-size:1.1rem;font-weight:900;margin-bottom:.5rem}
+.opt{font-weight:500;font-size:.85rem;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:16px;min-height:3rem;padding:.3rem 1rem;font-size:1rem;font-weight:700}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border:2px solid var(--line);background:var(--card);border-radius:18px;min-height:3.6rem;font-size:1.05rem;font-weight:900;padding:.4rem}
+.tile.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.subs{margin-top:.8rem}
+input.txt{width:100%;border:2px solid var(--line);border-radius:16px;background:var(--bg);min-height:3.2rem;padding:.4rem .9rem;font-size:1.1rem}
+input[type=date].txt{font-size:1.1rem}
+.amt{display:flex;align-items:center;gap:.5rem;border:3px solid var(--ink);border-radius:18px;padding:.2rem .9rem}
+.amt input{flex:1;border:0;background:none;font-size:2rem;font-weight:900;text-align:right;padding:.3rem 0;font-variant-numeric:tabular-nums;width:100%}
+.amt input:focus{outline:none}.amt:focus-within{outline:4px solid var(--blu);outline-offset:2px}
+.amt span{font-size:1.3rem;font-weight:900}
+.kr{font-size:1.15rem;font-weight:900;color:var(--blu);min-height:1.7rem;text-align:right;margin:.35rem .3rem .5rem}
+.step{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.step .chip{min-width:3.4rem;font-size:1.1rem}
+.per{font-size:1.05rem;font-weight:700;background:var(--card);border-radius:14px;padding:.6rem .9rem;margin-top:.4rem}
+.save{position:sticky;bottom:calc(5.6rem + env(safe-area-inset-bottom));width:100%;border:0;border-radius:20px;min-height:4rem;font-size:1.35rem;font-weight:900;color:#fff;background:var(--grnbg);margin:1rem 0 .5rem;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.save:disabled{opacity:.6}
+.back{border:0;background:none;font-size:1rem;font-weight:700;color:var(--blu);padding:.6rem 0;min-height:48px}
+.mon{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;gap:8px;margin:.8rem 0}
+.mon b{text-align:center;font-size:min(1.3rem,6.4vw);font-weight:900;white-space:nowrap}
+.mon button{min-height:3.2rem;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-size:1.3rem;font-weight:900}
+.cards{display:grid;gap:10px}
+.sec{background:var(--card);border-radius:18px;padding:.9rem 1rem;border:2px solid var(--line)}
+.sec h3{margin:0 0 .4rem;font-size:1.1rem;font-weight:900}
+.bar{margin:.55rem 0}
+.bar .bt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:1rem;font-weight:700}
+.bar .bt b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .tr{height:14px;border-radius:7px;background:var(--bg);margin-top:4px;overflow:hidden;border:1px solid var(--line)}
+.bar .fl{height:100%;background:var(--red);border-radius:7px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{border:0;background:none;min-height:4.6rem;font-size:1.05rem;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub)}
+.tabs button svg{width:1.5rem;height:1.5rem}
+.tabs button.on{color:var(--grn);font-weight:900;box-shadow:inset 0 5px 0 var(--grn)}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(5.4rem + env(safe-area-inset-bottom));max-width:576px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:1rem 1.1rem;font-size:1.15rem;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:9;transform:translateY(20px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s}
+.toast.show{transform:none;opacity:1;visibility:visible;pointer-events:auto}.toast.err{background:var(--redbg);color:#fff}
+.toast button{flex:none;border:2px solid currentColor;background:none;border-radius:12px;padding:.3rem .7rem;font-weight:900;min-height:48px;white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:600px;border-radius:24px 24px 0 0;padding:1.3rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom))}
+.sheet .big{font-size:2rem;font-weight:900;margin:.2rem 0}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;font-size:1.05rem;margin:.8rem 0}
+.sheet dt{font-weight:700;color:var(--sub)}.sheet dd{margin:0;font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:1rem}
+.row2 button{min-height:3.6rem;border-radius:16px;font-size:1.15rem;font-weight:900;border:2px solid var(--line);background:var(--card)}
+.row2 .del{background:var(--redbg);color:#fff;border:0}
+.row2 .edit{background:var(--blubg);color:#fff;border:0}
+.closeb{width:100%;min-height:3.4rem;margin-top:10px;border-radius:16px;font-size:1.1rem;font-weight:900;border:2px solid var(--line);background:var(--bg)}
+.credit{display:flex;align-items:center;gap:.8rem;width:100%;min-height:4rem;border:3px solid var(--line);border-radius:18px;background:var(--bg);font-size:1.2rem;font-weight:900;padding:.5rem 1rem;text-align:left}
+.credit .bx{flex:none;width:2.2rem;height:2.2rem;border:3px solid var(--sub);border-radius:10px;display:grid;place-items:center}
+.credit .bx svg{width:1.5rem;height:1.5rem;opacity:0}
+.credit[aria-pressed=true]{border-color:var(--amb);background:var(--ambbg)}
+.credit[aria-pressed=true] .bx{background:var(--amb);border-color:var(--amb);color:#fff}.credit[aria-pressed=true] .bx svg{opacity:1}
+.credit small{display:block;font-size:.8rem;font-weight:500;color:var(--sub)}
+.tag{display:inline-block;font-size:.78rem;font-weight:900;border-radius:8px;padding:0 .45rem;margin-left:.4rem;vertical-align:.1em;white-space:nowrap}
+.tag.open{background:var(--amb);color:#fff}.tag.done{background:var(--card);color:var(--sub);border:1px solid var(--line)}
+.owe{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:12px;border:3px solid var(--amb);background:var(--ambbg);border-radius:20px;padding:.9rem 1rem}
+.owe .ot{flex:1 1 10rem}.owe .ot span{display:block;font-size:1rem;font-weight:700}.owe .ot b{font-size:clamp(1.3rem,6.5vw,1.7rem);font-weight:900;white-space:nowrap}
+.owe button{flex:none;margin-left:auto;border:0;border-radius:16px;min-height:3.4rem;padding:.3rem 1.1rem;font-size:1.15rem;font-weight:900;background:var(--amb);color:#fff}
+.wxs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wx{border:2px solid var(--line);background:var(--bg);border-radius:16px;min-height:4.4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:1rem;font-weight:900}
+.wx svg{width:1.7rem;height:1.7rem}.wx.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea.txt{display:block;width:100%;border:2px solid var(--line);border-radius:16px;background:var(--bg);font-size:1.15rem;font-weight:500;min-height:7.6rem;line-height:1.6;resize:none;padding:.6rem .9rem;font-family:inherit}
+input[type=search]::-webkit-search-cancel-button{display:none}
+.cnt{display:flex;justify-content:space-between;font-size:.9rem;font-weight:700;color:var(--sub);margin-top:.35rem}.cnt .over{color:var(--red)}
+.srch{display:flex;gap:8px;align-items:center}.srch input{flex:1}
+.srch button{flex:none;min-height:3.2rem;border:2px solid var(--line);border-radius:16px;background:var(--bg);font-weight:900;padding:0 .9rem}
+.dtx{white-space:pre-line;font-weight:500 !important}
+.wl{display:inline-flex;align-items:center;gap:.25rem;font-size:.95rem;font-weight:700;color:var(--sub);margin-left:auto;white-space:nowrap}.wl svg{width:1.3rem;height:1.3rem}
+mark{background:#ffe27a;color:#111;border-radius:4px;padding:0 2px}
+.dbody{font-size:1.2rem;font-weight:700;white-space:pre-line;line-height:1.6;margin:.6rem 0 1rem}
+.mini{list-style:none;margin:0;padding:0}.mini li{display:flex;justify-content:space-between;gap:8px;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.98rem}
+.mini b{white-space:nowrap}
+.chip.sm{min-height:2.9rem;padding:.2rem .85rem;font-size:.98rem}
+.chip.wxc{display:inline-flex;align-items:center;gap:.25rem}.chip.wxc svg{width:1.25rem;height:1.25rem}
+.chip.on.wxc svg *{stroke:currentColor}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin-top:10px}.rng label{font-weight:900;font-size:1rem}
+.ro{font-size:.95rem;font-weight:700;background:var(--card);border-radius:14px;padding:.7rem .9rem;margin-top:1rem}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><h1>농사 장부</h1><div class="tb"><button class="iconb" id="refreshBtn" type="button" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button><button class="sizeb" id="sizeBtn" type="button">글자 보통</button></div></header>
+<div class="demo" id="demo" hidden>미리보기 화면입니다. 예시 데이터라 저장되지 않아요.</div>
+<main class="wrap" id="app"><p class="loading">장부를 불러오는 중…</p></main>
+<nav class="tabs" id="tabs">
+ <button data-act="go" data-v="home" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>처음</button>
+ <button data-act="go" data-v="add" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>쓰기</button>
+ <button data-act="go" data-v="list" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>기록</button>
+ <button data-act="go" data-v="diary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>일기</button>
+ <button data-act="go" data-v="sum" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>요약</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modal"></div>
+<script>
+{
+/* ▼ GitHub에 올릴 때만: Apps Script [새 배포(실행: 나, 액세스: 모든 사용자)] 주소를 따옴표 안에 넣으세요 */
+const API_URL = '';
+/* ▲ Apps Script 안에 붙여넣을 때는 비워 두세요 */
+const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+const isAPI = !isGAS && /^https:\/\/script\.google\.com\//.test(API_URL);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Math.round(n || 0).toLocaleString('ko-KR');
+const won = n => num(n) + '원';
+const kr = n => { n = Math.round(n || 0); if (!n) return ''; const e = Math.floor(n / 1e8), m = Math.floor(n % 1e8 / 1e4), r = n % 1e4;
+  return [e ? e + '억' : '', m ? num(m) + '만' : '', r ? num(r) : ''].filter(Boolean).join(' ') + ' 원'; };
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const yday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
+const DOW = '일월화수목금토';
+const md = s => { const d = new Date(s + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + DOW[d.getDay()] + ')'; };
+const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 5v14M5 12h14"/></svg>';
+
+/* ---------- 데이터 연결: 구글 시트(Apps Script) 또는 미리보기 ---------- */
+function demoApi() {
+  const C = [['지출','종묘',['모종','종자'],'영농비용'],['지출','농자재',['비료·양액','농약','피복재·비닐','유인줄·클립·소모품','기타 농자재'],'영농비용'],
+    ['지출','포장·출하',['박스','팩·라벨','출하 운송비(직접지급)'],'영농비용'],['지출','인건비',['외국인근로자 급여','숙소·식비','4대보험·고용수수료','일용직 인건비'],'영농비용'],
+    ['지출','운영비',['전기료','난방유·연료','수도·가스','차량유류·관리','수리·유지보수','기타 운영비'],'영농비용'],['지출','금융비용',['대출이자'],'영농비용'],
+    ['지출','토지',['토지대금','취득세·등기비','토지 기타비용'],'투자·상환'],['지출','시설투자',['비닐하우스 신축','관수·양액설비','난방설비','농기계·장비','기타 시설'],'투자·상환'],
+    ['지출','대출상환',['대출원금상환'],'투자·상환'],['수입','판매(직거래)',['직거래 판매','파지·비품 판매'],'영농수입'],['수입','보조금',['정부·지자체 보조금'],'영농수입'],
+    ['수입','기타수입',['기타수입'],'영농수입'],['수입','대출실행',['대출금 입금'],'자금조달'],['수입','자기자금투입',['자기자금 투입'],'자금조달'],['지출','외상상환',['외상 상환'],'외상상환']];
+  const D = { cats: C.flatMap(([g, big, s, kind]) => s.map(small => ({ g, big, small, kind }))),
+    loans: ['토지담보대출', '아파트담보 생활안정자금', '마이너스통장(JINS)'], workers: ['근로자1', '근로자2'], tx: [], ship: [], canEdit: true, demo: true, creditReady: true, creditVendor: '둔내농협' };
+  let row = 4, srow = 4;
+  const now = new Date(), Y = now.getFullYear(), M = now.getMonth(), td = now.getDate();
+  const dt = (d, back = 0) => ymd(new Date(Y, M - back, back ? d : Math.min(d, td)));
+  const t = (date, small, amount, memo = '', target = '', credit = false) => { const c = D.cats.find(x => x.small === small); D.tx.push({ row: row++, date, small, g: c.g, big: c.big, kind: c.kind, amount, memo, target, note: '', credit, cstat: credit ? '미상환' : '', paid: '' }); };
+  const s = (date, boxes, amount) => D.ship.push({ row: srow++, date, boxes, amount, memo: '' });
+  t(dt(2), '박스', 480000, '5kg 박스 400장'); t(dt(3), '비료·양액', 326000, '양액 2포', '', true); s(dt(4), 96, 1291000);
+  t(dt(6), '난방유·연료', 412000); s(dt(8), 120, 1614000); t(dt(10), '대출이자', 450000, '', '토지담보대출');
+  s(dt(12), 88, 1150000); t(dt(15), '외국인근로자 급여', 2300000, '', '근로자1'); t(dt(15), '외국인근로자 급여', 2300000, '', '근로자2');
+  t(dt(18), '직거래 판매', 240000, '지인 주문 12박스'); t(dt(19), '유인줄·클립·소모품', 87000, '클립 3봉', '', true); t(dt(21), '농약', 64000, '살균제', '', true); s(dt(20), 104, 1388000); t(dt(22), '전기료', 187000);
+  t(dt(5, 1), '모종', 1400000, '방울토마토 4,000주'); s(dt(14, 1), 140, 2010000); t(dt(20, 1), '농약', 158000); t(dt(25, 1), '외국인근로자 급여', 2300000, '', '근로자1');
+  D.diary = []; D.diaryReady = true; let drow = 4;
+  const dd = (date, weather, text) => D.diary.push({ row: drow++, date, weather, text });
+  dd(dt(2), '맑음', '하우스 3동 유인줄 정리.\n오후에 양액 농도 다시 맞춤.'); dd(dt(6), '흐림', '새벽 기온이 뚝 떨어져서 난방기 점검.');
+  dd(dt(10), '비', '비 와서 하우스 안 작업만.\n진딧물 조금 보여서 방제 계획 세움.'); dd(dt(18), '맑음', '직거래 12박스 포장.\n지인 반응 좋음.');
+  dd(dt(12, 1), '눈', '첫눈. 하우스 비닐 위 눈 털어냄.');
+  const W = ['맑음', '흐림', '비', '맑음', '눈'], J = ['유인줄 정리', '양액 교체', '순지르기', '진딧물 방제', '박스 포장', '난방기 점검'];
+  for (let i = 0; i < 40; i++) dd(ymd(new Date(Y - 1, M, 3 + i * 8)), W[i % 5], `하우스 ${1 + i % 4}동 ${J[i % 6]}.`);
+  const H = {
+    addDiary: o => { D.diary.push({ ...o, row: drow }); return drow++; },
+    updateDiary: o => { Object.assign(D.diary.find(x => x.row === o.row), { date: o.date, weather: o.weather, text: o.text }); return o.row; },
+    deleteDiary: o => { D.diary = D.diary.filter(x => x.row !== o.row); return { ok: true }; },
+    getData: () => JSON.parse(JSON.stringify(D)),
+    addTx: o => { D.tx.push({ ...o, row, cstat: o.credit ? '미상환' : '', paid: '' }); return row++; },
+    addShip: o => { D.ship.push({ ...o, row: srow }); return srow++; },
+    deleteTx: o => { const e = D.tx.find(x => x.row === o.row), rv = [];
+      if (e && e.kind === '외상상환') D.tx.forEach(x => { if (x.cstat === '상환완료' && x.paid === e.paid) { x.cstat = '미상환'; x.paid = ''; rv.push(x.row); } });
+      D.tx = D.tx.filter(x => x.row !== o.row); return { ok: true, reverted: rv }; },
+    repayCredit: o => { const op = D.tx.filter(x => x.credit && x.cstat === '미상환'); const total = op.reduce((a, x) => a + x.amount, 0);
+      op.forEach(x => { x.cstat = '상환완료'; x.paid = o.date; });
+      D.tx.push({ row, date: o.date, small: '외상 상환', g: '지출', big: '외상상환', kind: '외상상환', amount: total, memo: '둔내농협 외상 ' + op.length + '건 상환', target: '', note: '', credit: false, cstat: '상환기록', paid: o.date });
+      return { row: row++, total, rows: op.map(x => x.row) }; },
+    deleteShip: o => { D.ship = D.ship.filter(x => x.row !== o.row); return true; },
+    updateTx: o => { const c = D.cats.find(x => x.small === o.small); const t = D.tx.find(x => x.row === o.row); Object.assign(t, { date: o.date, small: o.small, amount: o.amount, memo: o.memo, note: o.note, target: o.target, credit: !!o.credit, cstat: o.credit ? '미상환' : '', g: c.g, big: c.big, kind: c.kind }); return o.row; },
+    updateShip: o => { Object.assign(D.ship.find(x => x.row === o.row), { date: o.date, boxes: o.boxes, amount: o.amount, memo: o.memo }); return o.row; }
+  };
+  return { call: (fn, a) => new Promise(res => setTimeout(() => res(H[fn](a)), 300)) };
+}
+const KEY = 'farmKey';
+const getKey = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
+const setKey = k => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch (e) {} };
+const api = isGAS
+  ? { call: (fn, a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](a)) }
+  : isAPI ? { call: async (fn, a) => {
+      let r;
+      try { r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: getKey(), fn, arg: a }) }); }
+      catch (e) { throw new Error('인터넷 연결을 확인해 주세요.'); }
+      const j = await r.json();
+      if (!j.ok) { const e = new Error(j.error === 'AUTH' ? '비밀번호가 맞지 않아요.' : j.error); e.auth = j.error === 'AUTH'; throw e; }
+      return j.data; } }
+  : demoApi();
+
+/* ---------- 상태 ---------- */
+let DATA = null, view = 'home', f = null, rDate = today(), df = null, dq = '', dym = today().slice(0, 7), loginMsg = '',
+  dper = 'm', dwx = '', dfrom = '', dto = '', dlimit = 30, ym = today().slice(0, 7), sumMode = 'm', filt = 'all', lastSaved = null;
+const SIZES = [[1, '글자 보통'], [1.15, '글자 크게'], [1.3, '글자 최대']];
+let size = 1; try { size = +localStorage.getItem('farmSize') || 1; } catch (e) {}
+function applySize() { document.documentElement.style.setProperty('--s', size); $('#sizeBtn').textContent = (SIZES.find(x => x[0] === size) || SIZES[0])[1]; }
+applySize();
+
+const cat = small => DATA.cats.find(c => c.small === small);
+const entries = () => [
+  ...DATA.tx.map(t => ({ ...t, type: t.g === '수입' ? 'inc' : 'exp' })),
+  ...DATA.ship.map(s => ({ ...s, type: 'ship', small: '토마토 출하', kind: '영농수입', big: '출하' }))
+].sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
+
+function agg(p) {
+  const s = { in: 0, out: 0, inv: 0, fund: 0, boxes: 0, ship: 0, shipN: 0, credit: 0, repay: 0, byOut: {}, byInv: {}, byIn: {} };
+  entries().filter(e => e.date.startsWith(p)).forEach(e => {
+    const a = +e.amount || 0;
+    if (e.type === 'ship') { s.in += a; s.ship += a; s.boxes += +e.boxes || 0; s.shipN++; s.byIn['토마토 출하'] = (s.byIn['토마토 출하'] || 0) + a; return; }
+    if (e.kind === '영농수입') { s.in += a; s.byIn[e.big] = (s.byIn[e.big] || 0) + a; }
+    else if (e.kind === '영농비용') { s.out += a; s.byOut[e.big] = (s.byOut[e.big] || 0) + a; }
+    else if (e.kind === '투자·상환') { s.inv += a; s.byInv[e.big] = (s.byInv[e.big] || 0) + a; }
+    else if (e.kind === '자금조달') s.fund += a;
+    else if (e.kind === '외상상환') s.repay += a;
+    if (e.credit) s.credit += a;
+  });
+  return s;
+}
+const openCredit = () => DATA.tx.filter(t => t.credit && t.cstat === '미상환').sort((a, b) => a.date.localeCompare(b.date) || a.row - b.row);
+const creditSum = () => openCredit().reduce((a, t) => a + (+t.amount || 0), 0);
+const tagOf = e => e.credit ? (e.cstat === '상환완료' ? '<span class="tag done">상환완료</span>' : '<span class="tag open">외상</span>') : '';
+const monLabel = p => { const [y, m] = p.split('-'); return y + '년 ' + (+m) + '월'; };
+const shiftYm = (p, d) => { const [y, m] = p.split('-').map(Number); const x = new Date(y, m - 1 + d, 1); return x.getFullYear() + '-' + pad(x.getMonth() + 1); };
+
+/* ---------- 화면 ---------- */
+function itemRow(e) {
+  const sign = e.type === 'exp' ? '−' : '+';
+  const title = e.type === 'ship' ? '토마토 출하 ' + num(e.boxes) + '박스' : e.small;
+  const text = e.type === 'ship' ? title + (e.memo ? ' · ' + e.memo : '') : (e.memo || title);
+  return `<li><button class="item" data-act="open" data-k="${e.type}-${e.row}" type="button"><span class="d">${md(e.date)}</span>
+  <span class="a ${e.type}">${sign}${num(e.amount)}원</span><span class="t">${esc(text)}${tagOf(e)}</span></button></li>`;
+}
+function vHome() {
+  const p = today().slice(0, 7), s = agg(p), net = s.in - s.out, E = entries().slice(0, 5);
+  return `<section class="ledger" aria-label="이번 달 장부"><div class="m">${(+p.slice(5))}월 장부</div>
+   <div class="line in"><span>들어온 돈</span><b>${won(s.in)}</b></div>
+   <div class="line out"><span>나간 돈</span><b>${won(s.out)}</b></div>
+   <div class="line"><span>남은 돈</span><b style="color:${net < 0 ? 'var(--red)' : 'var(--grn)'}">${net < 0 ? '−' : ''}${won(Math.abs(net))}</b></div>
+   <p class="note">이번 달 출하 ${num(s.boxes)}박스 · 대출·토지·하우스 투자는 빼고 계산</p></section>
+   ${oweCard()}
+   ${DATA.canEdit ? bigButtons() : `<p class="ro">보기 전용으로 열려 있어요. 입력은 시트 편집 권한이 있는 사람만 할 수 있어요.</p>`}
+   <h2>최근 기록</h2>${E.length ? `<ul class="list">${E.map(itemRow).join('')}</ul>` : `<p class="empty">아직 기록이 없어요.</p>`}`;
+}
+function oweCard() {
+  const n = openCredit().length; if (!n) return '';
+  return `<div class="owe"><div class="ot"><span>외상 잔액 · ${esc(DATA.creditVendor || '')} ${n}건</span><b>${won(creditSum())}</b></div>
+   ${DATA.canEdit ? '<button data-act="go" data-v="repay" type="button">외상 갚기</button>' : ''}</div>`;
+}
+function vRepay() {
+  const O = openCredit(), sum = creditSum(), t = today(), y = yday();
+  if (!O.length) return `<button class="back" data-act="go" data-v="home" type="button">← 처음으로</button><h2>외상 갚기</h2><p class="empty">갚을 외상이 없어요.</p>`;
+  return `<button class="back" data-act="go" data-v="home" type="button">← 처음으로</button><h2 style="margin-top:.2rem">외상 갚기</h2>
+   <section class="ledger" style="margin-top:0"><div class="line out"><span>${esc(DATA.creditVendor || '')} 외상 ${O.length}건</span><b>${won(sum)}</b></div>
+   <p class="note">아래 외상을 한 번에 모두 갚고 '상환완료'로 바꿉니다.</p></section>
+   <ul class="list">${O.map(e => `<li><div class="item" style="cursor:default"><span class="d">${md(e.date)}</span><span class="a exp">${num(e.amount)}원</span><span class="t">${esc(e.memo || e.small)}</span></div></li>`).join('')}</ul>
+   <div class="field"><span class="lab">갚은 날짜</span><div class="chips">
+    <button class="chip ${rDate === t ? 'on' : ''}" data-act="rdate" data-v="${t}" type="button">오늘 ${md(t)}</button>
+    <button class="chip ${rDate === y ? 'on' : ''}" data-act="rdate" data-v="${y}" type="button">어제</button></div>
+    <input class="txt" type="date" id="rDate" value="${rDate}" aria-label="다른 날짜 고르기" style="margin-top:10px"></div>
+   <button class="save" id="repayBtn" data-act="repay" type="button" style="background:var(--amb)">${won(sum)} 전액 갚기</button>`;
+}
+const bigButtons = (withDiary) => `<div class="big3">
+  <button class="bb ship" data-act="new" data-t="ship" type="button">${ICON}<span>출하 쓰기<small>출하일 · 박스수량 · 정산금액</small></span></button>
+  <button class="bb exp" data-act="new" data-t="exp" type="button">${ICON}<span>지출 쓰기<small>모종 · 자재 · 박스 · 급여 · 이자</small></span></button>
+  <button class="bb inc" data-act="new" data-t="inc" type="button">${ICON}<span>수입 쓰기<small>직거래 · 보조금 · 대출금 입금</small></span></button>
+  ${withDiary && DATA.diaryReady ? `<button class="bb dia" data-act="dnew" type="button">${ICON}<span>영농일기 쓰기<small>날씨 · 오늘 한 일 3줄</small></span></button>` : ''}</div>`;
+function vAdd() {
+  return DATA.canEdit ? `<h2>무엇을 쓸까요?</h2>${bigButtons(true)}`
+   : `<p class="ro">보기 전용이에요.</p>`;
+}
+function dateField() {
+  const t = today(), y = yday();
+  return `<div class="field"><span class="lab">날짜</span><div class="chips">
+   <button class="chip ${f.date === t ? 'on' : ''}" data-act="date" data-v="${t}" type="button">오늘 ${md(t)}</button>
+   <button class="chip ${f.date === y ? 'on' : ''}" data-act="date" data-v="${y}" type="button">어제</button></div>
+   <input class="txt" type="date" id="fDate" value="${f.date}" aria-label="다른 날짜 고르기" style="margin-top:10px"></div>`;
+}
+function amountField(label) {
+  return `<div class="field"><label for="fAmt">${label}</label><div class="amt"><input id="fAmt" inputmode="numeric" autocomplete="off" value="${f.amount ? num(f.amount) : ''}" placeholder="0"><span>원</span></div>
+   <div class="kr" id="fKr">${kr(f.amount)}</div><div class="chips">
+   ${[[10000, '+1만'], [50000, '+5만'], [100000, '+10만'], [1000000, '+100만']].map(([v, l]) => `<button class="chip" data-act="q" data-v="${v}" type="button">${l}</button>`).join('')}
+   <button class="chip" data-act="qclr" type="button">지우기</button></div></div>`;
+}
+function vForm() {
+  const head = { ship: '출하', exp: '지출', inc: '수입' }[f.type] + (f.edit ? ' 고치기' : ' 쓰기');
+  let body = dateField();
+  if (f.type === 'ship') {
+    body += `<div class="field"><label for="fBox">박스 수량</label><div class="step">
+      <button class="chip" data-act="box" data-v="-10" type="button">−10</button>
+      <input class="txt" id="fBox" inputmode="numeric" value="${f.boxes || ''}" placeholder="0" style="text-align:center;font-size:1.6rem;font-weight:900">
+      <button class="chip" data-act="box" data-v="10" type="button">+10</button></div>
+      <div class="chips" style="margin-top:10px;justify-content:center"><button class="chip" data-act="box" data-v="-1" type="button">−1</button><button class="chip" data-act="box" data-v="1" type="button">+1</button></div></div>`
+      + amountField('정산금액 (문자에 온 금액)')
+      + `<div class="per" id="fPer">${perBox()}</div>`
+      + `<div class="field"><label for="fMemo">비고 <span class="opt">(안 써도 돼요)</span></label><input class="txt" id="fMemo" value="${esc(f.memo)}" placeholder="예: 공판장 이름"></div>`;
+  } else {
+    const g = f.type === 'exp' ? '지출' : '수입';
+    const bigs = [...new Set(DATA.cats.filter(c => c.g === g && c.kind !== '외상상환').map(c => c.big))];
+    const smalls = f.big ? DATA.cats.filter(c => c.g === g && c.big === f.big) : [];
+    body += `<div class="field"><span class="lab">${g === '지출' ? '어디에 썼나요?' : '어떤 돈이 들어왔나요?'}</span><div class="tiles">
+      ${bigs.map(b => `<button class="tile ${f.big === b ? 'on' : ''}" data-act="big" data-v="${esc(b)}" type="button">${esc(b)}</button>`).join('')}</div>
+      ${smalls.length > 1 ? `<div class="chips subs">${smalls.map(c => `<button class="chip ${f.small === c.small ? 'on' : ''}" data-act="small" data-v="${esc(c.small)}" type="button">${esc(c.small)}</button>`).join('')}</div>` : ''}</div>`;
+    const c = f.small && cat(f.small);
+    const tg = c ? (c.big === '금융비용' || c.big === '대출상환' || c.big === '대출실행' ? ['어느 대출인가요?', DATA.loans] : c.big === '인건비' ? ['누구에게 줬나요?', DATA.workers] : null) : null;
+    if (tg && tg[1].length) body += `<div class="field"><span class="lab">${tg[0]} <span class="opt">(선택)</span></span><div class="chips">
+      ${tg[1].map(n => `<button class="chip ${f.target === n ? 'on' : ''}" data-act="tgt" data-v="${esc(n)}" type="button">${esc(n)}</button>`).join('')}</div></div>`;
+    body += `<div class="field"><label for="fMemo">내용 <span class="opt">(안 써도 돼요)</span></label><input class="txt" id="fMemo" value="${esc(f.memo)}" placeholder="${f.type === 'exp' ? '예: 방울토마토 모종 4,000주' : '예: 지인 주문 12박스'}"></div>`;
+    body += amountField('금액');
+    if (f.type === 'exp' && DATA.creditReady) body += `<div class="field"><button class="credit" id="fCredit" data-act="credit" aria-pressed="${!!f.credit}" type="button">
+      <span class="bx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M5 12l5 5 9-10"/></svg></span>
+      <span>외상이에요<small>${esc(DATA.creditVendor || '')} 외상 잔액에 더해져요</small></span></button></div>`;
+    body += `<div class="field"><label for="fNote">비고 <span class="opt">(안 써도 돼요)</span></label><input class="txt" id="fNote" value="${esc(f.note)}" placeholder="예: 카드 할부, 영수증 보관"></div>`;
+  }
+  return `<button class="back" data-act="go" data-v="${f.edit ? 'list' : 'home'}" type="button">← ${f.edit ? '기록으로' : '처음으로'}</button><h2 style="margin-top:.2rem">${head}</h2>${body}
+   <button class="save" id="saveBtn" data-act="save" type="button" ${f.edit ? 'style="background:var(--blubg)"' : ''}>${f.edit ? '고친 내용 저장' : '저장하기'}</button>`;
+}
+const perBox = () => f.boxes > 0 && f.amount > 0 ? `박스당 <b>${won(f.amount / f.boxes)}</b>` : '박스 수량과 정산금액을 넣으면 박스당 금액이 나와요';
+function vList() {
+  const E = entries().filter(e => e.date.startsWith(ym) && (filt === 'all' || e.type === filt));
+  const F = [['all', '전체'], ['ship', '출하'], ['exp', '지출'], ['inc', '수입']];
+  return `<div class="mon"><button data-act="ym" data-v="-1" type="button" aria-label="이전 달">◀</button><b>${monLabel(ym)}</b><button data-act="ym" data-v="1" type="button" aria-label="다음 달">▶</button></div>
+   <div class="chips" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">${F.map(([k, l]) => `<button class="chip ${filt === k ? 'on' : ''}" style="padding:.3rem .2rem;white-space:nowrap" data-act="filt" data-v="${k}" type="button">${l}</button>`).join('')}</div>
+   ${E.length ? `<ul class="list" style="margin-top:.6rem">${E.map(itemRow).join('')}</ul>` : `<p class="empty">이 달에는 기록이 없어요.</p>`}
+   <p class="note">기록을 누르면 자세히 보거나 지울 수 있어요.</p>`;
+}
+function bars(obj, color) {
+  const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]); const mx = arr.length ? arr[0][1] : 0;
+  return arr.length ? arr.map(([k, v]) => `<div class="bar"><div class="bt"><span>${esc(k)}</span><b>${won(v)}</b></div><div class="tr"><div class="fl" style="width:${mx ? Math.max(2, v / mx * 100) : 0}%;background:${color}"></div></div></div>`).join('') : `<p class="note">없음</p>`;
+}
+function vSum() {
+  const p = sumMode === 'm' ? ym : ym.slice(0, 4), s = agg(p), net = s.in - s.out;
+  return `<div class="chips"><button class="chip ${sumMode === 'm' ? 'on' : ''}" data-act="mode" data-v="m" type="button">월별</button><button class="chip ${sumMode === 'y' ? 'on' : ''}" data-act="mode" data-v="y" type="button">연간</button></div>
+   <div class="mon"><button data-act="ym" data-v="${sumMode === 'm' ? -1 : -12}" type="button" aria-label="이전">◀</button><b>${sumMode === 'm' ? monLabel(ym) : ym.slice(0, 4) + '년'}</b><button data-act="ym" data-v="${sumMode === 'm' ? 1 : 12}" type="button" aria-label="다음">▶</button></div>
+   <div class="cards"><section class="ledger" style="margin:0">
+    <div class="line in"><span>들어온 돈</span><b>${won(s.in)}</b></div><div class="line out"><span>나간 돈</span><b>${won(s.out)}</b></div>
+    <div class="line"><span>농사 손익</span><b style="color:${net < 0 ? 'var(--red)' : 'var(--grn)'}">${net < 0 ? '−' : ''}${won(Math.abs(net))}</b></div></section>
+   <section class="sec"><h3>출하</h3><div class="line"><span>박스</span><b style="font-size:1.4rem">${num(s.boxes)}박스</b></div>
+    <div class="line"><span>정산금액</span><b style="font-size:1.4rem">${won(s.ship)}</b></div>
+    <div class="line"><span>박스당 평균</span><b style="font-size:1.4rem">${s.boxes ? won(s.ship / s.boxes) : '-'}</b></div><p class="note">출하 ${s.shipN}회</p></section>
+   <section class="sec"><h3>나간 돈 내역</h3>${bars(s.byOut, 'var(--red)')}</section>
+   <section class="sec"><h3>들어온 돈 내역</h3>${bars(s.byIn, 'var(--grn)')}</section>
+   <section class="sec"><h3>대출·투자 <span class="opt">손익과 별도</span></h3>${bars(s.byInv, 'var(--blu)')}
+    <div class="line"><span>자금 유입</span><b style="font-size:1.25rem">${won(s.fund)}</b></div></section>
+   <section class="sec"><h3>외상 <span class="opt">${esc(DATA.creditVendor || '')}</span></h3>
+    <div class="line"><span>외상으로 산 돈</span><b style="font-size:1.25rem">${won(s.credit)}</b></div>
+    <div class="line"><span>외상 갚은 돈</span><b style="font-size:1.25rem">${won(s.repay)}</b></div>
+    <div class="line"><span>지금 외상 잔액</span><b style="font-size:1.25rem;color:var(--amb)">${won(creditSum())}</b></div>
+    <p class="note">외상도 산 날 '나간 돈'에 포함돼요. 갚은 돈은 손익에 다시 넣지 않아요.</p></section></div>
+   ${isAPI ? `<button class="closeb" style="margin-top:1.2rem" data-act="logout" type="button">이 휴대폰에서 비밀번호 지우기</button>` : ''}`;
+}
+/* ---------- 영농일기 ---------- */
+const WX = {
+  '맑음': '<svg viewBox="0 0 24 24" fill="none" stroke="#c77700" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
+  '흐림': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.3-.9A4.5 4.5 0 0 0 7 18z"/></svg>',
+  '비': '<svg viewBox="0 0 24 24" fill="none" stroke="#2b6cb0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5.4 5.4 0 0 0-10.2-.8A4 4 0 0 0 7 14z"/><path d="M8 17.5l-1 3M12.5 17.5l-1 3M17 17.5l-1 3"/></svg>',
+  '눈': '<svg viewBox="0 0 24 24" fill="none" stroke="#4a90c2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a3.6 3.6 0 0 0 .4-7.2 5.4 5.4 0 0 0-10.2-.8A4 4 0 0 0 7 14z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01" stroke-width="3.2"/></svg>'
+};
+const wxLabel = w => w && WX[w] ? `<span class="wl">${WX[w]}${esc(w)}</span>` : '';
+const terms = q => String(q || '').trim().split(/\s+/).filter(Boolean);
+const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hl(text, q) {
+  const T = terms(q); if (!T.length) return esc(text);
+  const re = new RegExp('(' + T.map(reEsc).join('|') + ')', 'g');
+  return String(text).split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+}
+const diaryList = () => (DATA.diary || []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
+function diaryRow(e) {
+  const yr = e.date.slice(0, 4) !== today().slice(0, 4) ? e.date.slice(0, 4) + '년 ' : '';
+  return `<li><button class="item" data-act="dopen" data-k="${e.row}" type="button"><span class="d">${yr}${md(e.date)}</span>${wxLabel(e.weather)}
+   <span class="t dtx">${hl(e.text, dq)}</span></button></li>`;
+}
+const PER = [['m', '월별'], ['3m', '최근 3개월'], ['y', '올해'], ['ly', '작년'], ['all', '전체'], ['c', '직접']];
+function periodRange() {
+  const t = today(), y = +t.slice(0, 4);
+  if (dper === 'm') return [dym + '-01', dym + '-31'];
+  if (dper === '3m') { const d = new Date(); d.setMonth(d.getMonth() - 3); return [ymd(d), t]; }
+  if (dper === 'y') return [y + '-01-01', y + '-12-31'];
+  if (dper === 'ly') return [(y - 1) + '-01-01', (y - 1) + '-12-31'];
+  if (dper === 'c') { let a = dfrom || '0000-01-01', b = dto || '9999-12-31'; if (a > b) [a, b] = [b, a]; return [a, b]; }
+  return ['0000-01-01', '9999-12-31'];
+}
+function perLabel() {
+  if (dper === 'm') return monLabel(dym);
+  if (dper === 'c') { const f = d => d.split('-').map(Number).join('.'); return (dfrom ? f(dfrom) : '처음') + ' ~ ' + (dto ? f(dto) : '오늘'); }
+  return (PER.find(x => x[0] === dper) || [, '전체'])[1];
+}
+function diaryFound() {
+  const T = terms(dq), [a, b] = periodRange();
+  return diaryList().filter(e => e.date >= a && e.date <= b && (!dwx || e.weather === dwx)
+    && T.every(t => (e.text + ' ' + e.weather).includes(t)));
+}
+function diaryResults() {
+  const E = diaryFound(), T = terms(dq);
+  const cond = [perLabel(), dwx, T.length ? `'${dq.trim()}'` : ''].filter(Boolean).join(' · ');
+  const isDefault = dper === 'm' && dym === today().slice(0, 7) && !dwx && !T.length;
+  const head = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:.9rem 0 .2rem">
+    <span class="lab" style="margin:0">${esc(cond)} <span style="color:var(--grn)">${E.length}개</span></span>
+    ${isDefault ? '' : '<button class="chip sm" style="margin-left:auto" data-act="dreset" type="button">조건 지우기</button>'}</div>`;
+  const shown = E.slice(0, dlimit);
+  return head + (E.length ? `<ul class="list">${shown.map(diaryRow).join('')}</ul>
+    ${E.length > dlimit ? `<button class="closeb" data-act="dmore" type="button">더 보기 (${E.length - dlimit}개 남음)</button>` : ''}`
+    : `<p class="empty">${T.length || dwx ? '조건에 맞는 일기가 없어요.' : '이 기간에는 일기가 없어요.'}</p>`);
+}
+function vDiary() {
+  if (!DATA.diaryReady) return `<h2>영농일기</h2><p class="ro">영농일기 시트가 아직 없어요. Apps Script 편집기에서 setupDiary 를 한 번 실행해 주세요.</p>`;
+  return `<h2 style="margin-top:.6rem">영농일기</h2>
+   ${DATA.canEdit ? `<button class="bb dia" style="width:100%" data-act="dnew" type="button">${ICON}<span>일기 쓰기<small>날씨 · 오늘 한 일 3줄</small></span></button>` : ''}
+   <div class="field"><label for="dQ">단어로 찾기 <span class="opt">(여러 단어 가능)</span></label><div class="srch"><input class="txt" id="dQ" type="search" value="${esc(dq)}" placeholder="예: 양액, 진딧물 3동" autocomplete="off">
+    <button data-act="dqclr" type="button">지우기</button></div></div>
+   <div class="field" style="margin-top:.8rem"><span class="lab">기간</span><div class="chips">
+    ${PER.map(([k, l]) => `<button class="chip sm ${dper === k ? 'on' : ''}" data-act="dper" data-v="${k}" type="button">${l}</button>`).join('')}</div>
+    ${dper === 'm' ? `<div class="mon"><button data-act="dym" data-v="-1" type="button" aria-label="이전 달">◀</button><b>${monLabel(dym)}</b><button data-act="dym" data-v="1" type="button" aria-label="다음 달">▶</button></div>` : ''}
+    ${dper === 'c' ? `<div class="rng"><label for="dFrom">시작일</label><input class="txt" type="date" id="dFrom" value="${dfrom}"><label for="dTo">끝일</label><input class="txt" type="date" id="dTo" value="${dto}"></div>` : ''}</div>
+   <div class="field" style="margin-top:.8rem"><span class="lab">날씨</span><div class="chips">
+    <button class="chip sm ${!dwx ? 'on' : ''}" data-act="dwxf" data-v="" type="button">전체</button>
+    ${Object.keys(WX).map(w => `<button class="chip sm wxc ${dwx === w ? 'on' : ''}" data-act="dwxf" data-v="${w}" type="button">${WX[w]}${w}</button>`).join('')}</div></div>
+   <div id="dRes">${diaryResults()}</div>`;
+}
+const lineInfo = t => { const s = String(t || ''); return { lines: s ? s.split('\n').length : 0, chars: s.length }; };
+function vDForm() {
+  const t = today(), y = yday(), li = lineInfo(df.text);
+  return `<button class="back" data-act="go" data-v="diary" type="button">← 일기로</button><h2 style="margin-top:.2rem">영농일기 ${df.edit ? '고치기' : '쓰기'}</h2>
+   <div class="field"><span class="lab">날짜</span><div class="chips">
+    <button class="chip ${df.date === t ? 'on' : ''}" data-act="ddate" data-v="${t}" type="button">오늘 ${md(t)}</button>
+    <button class="chip ${df.date === y ? 'on' : ''}" data-act="ddate" data-v="${y}" type="button">어제</button></div>
+    <input class="txt" type="date" id="dDate" value="${df.date}" aria-label="다른 날짜 고르기" style="margin-top:10px"></div>
+   <div class="field"><span class="lab">날씨 <span class="opt">(한 번 더 누르면 해제)</span></span><div class="wxs">
+    ${Object.keys(WX).map(w => `<button class="wx ${df.weather === w ? 'on' : ''}" data-act="dw" data-v="${w}" aria-pressed="${df.weather === w}" type="button">${WX[w]}${w}</button>`).join('')}</div></div>
+   <div class="field"><label for="dText">오늘 한 일 <span class="opt">(3줄, 150자까지)</span></label>
+    <textarea class="txt" id="dText" rows="3" maxlength="150" placeholder="예: 하우스 3동 유인줄 정리.&#10;양액 농도 다시 맞춤.">${esc(df.text)}</textarea>
+    <div class="cnt" id="dCnt">${cntHtml(li)}</div></div>
+   <button class="save" id="dSave" data-act="dsave" type="button">${df.edit ? '고친 내용 저장' : '일기 저장'}</button>`;
+}
+const cntHtml = li => `<span class="${li.lines >= 3 ? 'over' : ''}">${li.lines}/3줄</span><span class="${li.chars >= 150 ? 'over' : ''}">${li.chars}/150자</span>`;
+function openDiary(row) {
+  const e = (DATA.diary || []).find(x => x.row === +row); if (!e) return;
+  const day = entries().filter(x => x.date === e.date);
+  $('#modal').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" data-stop="1">
+   <div class="lab" style="display:flex;align-items:center;gap:.5rem">${md(e.date)} ${wxLabel(e.weather)}</div>
+   <div class="dbody">${esc(e.text)}</div>
+   ${day.length ? `<div class="lab" style="font-size:1rem">그날 장부</div><ul class="mini">${day.map(x => `<li><span>${esc(x.type === 'ship' ? '토마토 출하 ' + num(x.boxes) + '박스' : (x.memo || x.small))}</span><b class="a ${x.type}">${x.type === 'exp' ? '−' : '+'}${won(x.amount)}</b></li>`).join('')}</ul>` : ''}
+   <div id="sheetBtns">${DATA.canEdit ? `<div class="row2"><button class="edit" data-act="dedit" data-k="${e.row}" type="button">고치기</button><button class="del" data-act="ddel" data-k="${e.row}" type="button">지우기</button></div>` : ''}
+   <button class="closeb" data-act="close" type="button">닫기</button></div></div></div>`;
+}
+function newDiary(e) {
+  df = e ? { date: e.date, weather: e.weather || '', text: e.text, edit: { row: e.row, date: e.date, text: e.text } }
+         : { date: today(), weather: '', text: '', edit: null };
+  $('#modal').innerHTML = ''; view = 'dform'; render(); window.scrollTo(0, 0);
+}
+function fitDiary(v) {
+  v = String(v).replace(/\r/g, '');
+  const L = v.split('\n'); if (L.length > 3) v = L.slice(0, 3).join('\n');
+  return v.slice(0, 150);
+}
+async function saveDiary() {
+  const text = fitDiary(df.text).replace(/\s+$/, '');
+  if (!text.trim()) return toast('오늘 한 일을 써 주세요', 'err');
+  const b = $('#dSave'); b.disabled = true; b.textContent = '저장 중…';
+  try {
+    if (df.edit) {
+      await api.call('updateDiary', { row: df.edit.row, orig: { date: df.edit.date, text: df.edit.text }, date: df.date, weather: df.weather, text });
+      Object.assign(DATA.diary.find(x => x.row === df.edit.row), { date: df.date, weather: df.weather, text });
+      toast('일기를 고쳤어요');
+    } else {
+      const row = await api.call('addDiary', { date: df.date, weather: df.weather, text });
+      DATA.diary.push({ row, date: df.date, weather: df.weather, text }); toast('일기를 저장했어요');
+    }
+    dym = df.date.slice(0, 7); df = null; view = 'diary'; render(); window.scrollTo(0, 0);
+  } catch (e) { b.disabled = false; b.textContent = df.edit ? '고친 내용 저장' : '일기 저장'; toast('저장하지 못했어요. ' + (e && e.message || ''), 'err'); }
+}
+async function delDiary(row) {
+  const e = (DATA.diary || []).find(x => x.row === +row); if (!e) return;
+  try { await api.call('deleteDiary', { row: e.row, date: e.date, text: e.text });
+    DATA.diary = DATA.diary.filter(x => x.row !== e.row); $('#modal').innerHTML = ''; render(); toast('일기를 지웠어요');
+  } catch (err) { toast('지우지 못했어요. ' + (err && err.message || ''), 'err'); }
+}
+function vLogin() {
+  return `<h2 style="margin-top:1.2rem">비밀번호를 넣어 주세요</h2>
+   <p class="note" style="font-size:.95rem">처음 한 번만 넣으면 이 휴대폰이 기억해요.</p>
+   <div class="field"><input class="txt" id="pw" type="password" inputmode="numeric" autocomplete="current-password" style="font-size:1.6rem;text-align:center;letter-spacing:.2em"></div>
+   ${loginMsg ? `<p class="ro" style="color:var(--red)">${esc(loginMsg)}</p>` : ''}
+   <button class="save" data-act="login" type="button" style="position:static">들어가기</button>`;
+}
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === ({ form: 'add', repay: 'home', dform: 'diary' }[view] || view)));
+  $('#app').innerHTML = view === 'login' ? vLogin() : !DATA ? '<p class="loading">장부를 불러오는 중…</p>' :
+    ({ home: vHome, add: vAdd, form: vForm, list: vList, sum: vSum, repay: vRepay, diary: vDiary, dform: vDForm }[view])();
+}
+
+/* ---------- 알림·팝업 ---------- */
+let tTimer;
+function toast(msg, kind = '', undo = false) {
+  const t = $('#toast'); t.className = 'toast show ' + kind;
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-act="undo" type="button">되돌리기</button>' : ''}`;
+  clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 3500);
+}
+function openSheet(k) {
+  const e = entries().find(x => x.type + '-' + x.row === k); if (!e) return;
+  const rows = e.type === 'ship' ? [['날짜', md(e.date)], ['박스', num(e.boxes) + '박스'], ['박스당', e.boxes ? won(e.amount / e.boxes) : '-'], ['비고', e.memo]]
+    : [['날짜', md(e.date)], ['분류', e.big], ['항목', e.small], ['대상', e.target], ['내용', e.memo], ['비고', e.note],
+       ['외상', e.credit ? (e.cstat === '상환완료' ? '상환완료 (' + md(e.paid) + ')' : '미상환') : '']];
+  const done = e.cstat === '상환완료', isRepay = e.kind === '외상상환';
+  const btns = !DATA.canEdit ? '' : done ? `<p class="ro">상환이 끝난 외상이라 고치거나 지울 수 없어요.</p>`
+    : isRepay ? `<p class="note" style="margin-top:.6rem">상환을 취소하면 이때 갚은 외상이 다시 '미상환'으로 돌아가요.</p><div class="row2"><button class="del" style="grid-column:1/-1" data-act="del" data-k="${k}" type="button">상환 취소</button></div>`
+    : `<div class="row2"><button class="edit" data-act="edit" data-k="${k}" type="button">고치기</button><button class="del" data-act="del" data-k="${k}" type="button">지우기</button></div>`;
+  $('#modal').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" data-stop="1">
+   <div class="lab">${e.type === 'ship' ? '토마토 출하' : esc(e.small)}${tagOf(e)}</div><div class="big a ${e.type}">${e.type === 'exp' ? '−' : '+'}${won(e.amount)}</div>
+   <dl>${rows.filter(r => r[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+   <div id="sheetBtns">${btns}
+   <button class="closeb" data-act="close" type="button">닫기</button></div></div></div>`;
+}
+async function remove(k, quiet) {
+  const e = entries().find(x => x.type + '-' + x.row === k); if (!e) return;
+  try {
+    const res = await api.call(e.type === 'ship' ? 'deleteShip' : 'deleteTx', { row: e.row, date: e.date, amount: +e.amount });
+    ((res && res.reverted) || []).forEach(rw => { const t = DATA.tx.find(x => x.row === rw); if (t) { t.cstat = '미상환'; t.paid = ''; } });
+    if (e.type === 'ship') DATA.ship = DATA.ship.filter(x => x.row !== e.row); else DATA.tx = DATA.tx.filter(x => x.row !== e.row);
+    $('#modal').innerHTML = ''; render(); toast(quiet ? '되돌렸어요' : e.kind === '외상상환' ? '상환을 취소했어요' : '지웠어요');
+  } catch (err) { toast('지우지 못했어요. ' + (err && err.message || ''), 'err'); }
+}
+
+/* ---------- 입력 ---------- */
+function editForm(k) {
+  const e = entries().find(x => x.type + '-' + x.row === k); if (!e) return;
+  f = e.type === 'ship'
+    ? { type: 'ship', date: e.date, boxes: +e.boxes || 0, amount: +e.amount || 0, memo: e.memo || '' }
+    : { type: e.type, date: e.date, big: e.big, small: e.small, target: e.target || '', amount: +e.amount || 0, memo: e.memo || '', note: e.note || '', credit: !!e.credit };
+  f.edit = { key: k, row: e.row, date: e.date, amount: +e.amount };
+  $('#modal').innerHTML = ''; view = 'form'; render(); window.scrollTo(0, 0);
+}
+function newForm(type) { f = { type, date: today(), big: '', small: '', target: '', amount: 0, boxes: 0, memo: '', note: '', credit: false }; view = 'form'; render(); window.scrollTo(0, 0); }
+async function save() {
+  const err = !f.date ? '날짜를 골라 주세요' : f.type === 'ship' ? (!(f.boxes > 0) ? '박스 수량을 넣어 주세요' : !(f.amount > 0) ? '정산금액을 넣어 주세요' : '')
+    : !f.small ? '항목을 골라 주세요' : !(f.amount > 0) ? '금액을 넣어 주세요' : '';
+  if (err) return toast(err, 'err');
+  const b = $('#saveBtn'); b.disabled = true; b.textContent = '저장 중…';
+  if (f.edit) return saveEdit(b);
+  try {
+    if (f.type === 'ship') {
+      const o = { date: f.date, boxes: f.boxes, amount: f.amount, memo: f.memo };
+      const row = await api.call('addShip', o); DATA.ship.push({ ...o, row }); lastSaved = 'ship-' + row;
+      toast(`저장했어요 · 출하 ${num(f.boxes)}박스 ${kr(f.amount)}`, '', true);
+    } else {
+      const cr = f.type === 'exp' && !!f.credit;
+      const c = cat(f.small), o = { date: f.date, small: f.small, amount: f.amount, memo: f.memo, note: f.note, target: f.target, credit: cr };
+      const row = await api.call('addTx', o); DATA.tx.push({ ...o, row, g: c.g, big: c.big, kind: c.kind, cstat: cr ? '미상환' : '', paid: '' });
+      lastSaved = (c.g === '수입' ? 'inc-' : 'exp-') + row; toast(`저장했어요 · ${f.small} ${kr(f.amount)}`, '', true);
+    }
+    f = null; view = 'home'; render(); window.scrollTo(0, 0);
+  } catch (e) { b.disabled = false; b.textContent = '저장하기'; toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'err'); }
+}
+async function saveEdit(b) {
+  const orig = { date: f.edit.date, amount: f.edit.amount }, row = f.edit.row;
+  try {
+    if (f.type === 'ship') {
+      const o = { row, orig, date: f.date, boxes: f.boxes, amount: f.amount, memo: f.memo };
+      await api.call('updateShip', o);
+      Object.assign(DATA.ship.find(x => x.row === row), { date: f.date, boxes: f.boxes, amount: f.amount, memo: f.memo });
+    } else {
+      const cr = f.type === 'exp' && !!f.credit;
+      const c = cat(f.small), o = { row, orig, date: f.date, small: f.small, amount: f.amount, memo: f.memo, note: f.note, target: f.target, credit: cr };
+      await api.call('updateTx', o);
+      Object.assign(DATA.tx.find(x => x.row === row), { date: f.date, small: f.small, amount: f.amount, memo: f.memo, note: f.note, target: f.target, credit: cr, cstat: cr ? '미상환' : '', g: c.g, big: c.big, kind: c.kind });
+    }
+    toast('고쳤어요 · ' + kr(f.amount)); lastSaved = null;
+    f = null; view = 'list'; render(); window.scrollTo(0, 0);
+  } catch (e) { b.disabled = false; b.textContent = '고친 내용 저장'; toast('고치지 못했어요. ' + (e && e.message || ''), 'err'); }
+}
+function repayAsk() {
+  const n = openCredit().length, sum = creditSum();
+  $('#modal').innerHTML = `<div class="ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true" data-stop="1">
+   <div class="lab">외상 전액 갚기</div><div class="big" style="color:var(--amb)">${won(sum)}</div>
+   <p style="font-size:1.05rem;font-weight:700">${md(rDate)}에 ${esc(DATA.creditVendor || '')} 외상 ${n}건을 모두 갚고 '상환완료'로 바꿀까요?</p>
+   <div class="row2"><button data-act="close" type="button">아니요</button><button class="del" style="background:var(--amb)" data-act="repayyes" type="button">네, 갚을게요</button></div></div></div>`;
+}
+async function repayDo() {
+  const O = openCredit(), total = creditSum();
+  $('#modal').innerHTML = '';
+  const b = $('#repayBtn'); if (b) { b.disabled = true; b.textContent = '처리 중…'; }
+  try {
+    const res = await api.call('repayCredit', { date: rDate, total, count: O.length });
+    res.rows.forEach(rw => { const t = DATA.tx.find(x => x.row === rw); if (t) { t.cstat = '상환완료'; t.paid = rDate; } });
+    DATA.tx.push({ row: res.row, date: rDate, small: '외상 상환', g: '지출', big: '외상상환', kind: '외상상환', amount: res.total,
+      memo: (DATA.creditVendor || '') + ' 외상 ' + res.rows.length + '건 상환', note: '', target: '', credit: false, cstat: '상환기록', paid: rDate });
+    lastSaved = null; view = 'home'; render(); window.scrollTo(0, 0); toast('갚았어요 · ' + kr(res.total));
+  } catch (e) { if (b) { b.disabled = false; b.textContent = won(total) + ' 전액 갚기'; } toast('처리하지 못했어요. ' + (e && e.message || ''), 'err'); }
+}
+const digits = v => +String(v).replace(/[^0-9]/g, '') || 0;
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'close' && ev.target.closest('[data-stop]') && !ev.target.closest('button')) return;
+  const v = el.dataset.v;
+  switch (el.dataset.act) {
+    case 'go': view = v; f = null; render(); window.scrollTo(0, 0); break;
+    case 'new': newForm(el.dataset.t); break;
+    case 'date': f.date = v; render(); break;
+    case 'big': { f.big = v; const g = f.type === 'exp' ? '지출' : '수입'; const s = DATA.cats.filter(c => c.g === g && c.big === v); f.small = s.length === 1 ? s[0].small : ''; f.target = ''; render(); break; }
+    case 'small': f.small = v; f.target = ''; render(); break;
+    case 'tgt': f.target = f.target === v ? '' : v; render(); break;
+    case 'q': f.amount += +v; syncAmt(); break;
+    case 'qclr': f.amount = 0; syncAmt(); break;
+    case 'box': f.boxes = Math.max(0, (f.boxes || 0) + +v); $('#fBox').value = f.boxes || ''; $('#fPer').innerHTML = perBox(); break;
+    case 'save': save(); break;
+    case 'ym': ym = shiftYm(ym, +v); render(); break;
+    case 'mode': sumMode = v; render(); break;
+    case 'filt': filt = v; render(); break;
+    case 'open': openSheet(el.dataset.k); break;
+    case 'close': $('#modal').innerHTML = ''; break;
+    case 'del': { const rp = (entries().find(x => x.type + '-' + x.row === el.dataset.k) || {}).kind === '외상상환';
+      $('#sheetBtns').innerHTML = `<p class="lab" style="margin-top:1rem">${rp ? '이 상환을 취소할까요?' : '정말 지울까요?'}</p><div class="row2" style="margin-top:.4rem"><button data-act="close" type="button">아니요</button><button class="del" data-act="delyes" data-k="${el.dataset.k}" type="button">${rp ? '네, 취소할게요' : '네, 지울게요'}</button></div>`; break; }
+    case 'edit': editForm(el.dataset.k); break;
+    case 'credit': f.credit = !f.credit; el.setAttribute('aria-pressed', f.credit); break;
+    case 'rdate': rDate = v; render(); break;
+    case 'repay': repayAsk(); break;
+    case 'repayyes': repayDo(); break;
+    case 'dnew': newDiary(); break;
+    case 'ddate': df.date = v; render(); break;
+    case 'dw': df.weather = df.weather === v ? '' : v; document.querySelectorAll('.wx').forEach(x => { const on = x.dataset.v === df.weather; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); break;
+    case 'dsave': saveDiary(); break;
+    case 'dopen': openDiary(el.dataset.k); break;
+    case 'dedit': newDiary((DATA.diary || []).find(x => x.row === +el.dataset.k)); break;
+    case 'ddel': $('#sheetBtns').innerHTML = `<p class="lab" style="margin-top:1rem">이 일기를 지울까요?</p><div class="row2" style="margin-top:.4rem"><button data-act="close" type="button">아니요</button><button class="del" data-act="ddelyes" data-k="${el.dataset.k}" type="button">네, 지울게요</button></div>`; break;
+    case 'ddelyes': delDiary(el.dataset.k); break;
+    case 'dym': dym = shiftYm(dym, +v); dlimit = 30; render(); break;
+    case 'dqclr': dq = ''; dlimit = 30; render(); break;
+    case 'dper': dper = v; dlimit = 30; if (v === 'm') dym = dym || today().slice(0, 7); render(); break;
+    case 'dwxf': dwx = v; dlimit = 30; render(); break;
+    case 'dmore': dlimit += 30; $('#dRes').innerHTML = diaryResults(); break;
+    case 'dreset': dper = 'm'; dym = today().slice(0, 7); dwx = ''; dq = ''; dfrom = ''; dto = ''; dlimit = 30; render(); break;
+    case 'login': { const k = ($('#pw').value || '').trim(); if (!k) break; setKey(k); loginMsg = ''; load(); break; }
+    case 'logout': setKey(''); DATA = null; loginMsg = ''; view = 'login'; render(); break;
+    case 'delyes': remove(el.dataset.k); break;
+    case 'undo': $('#toast').classList.remove('show'); if (lastSaved) { remove(lastSaved, true); lastSaved = null; } break;
+  }
+});
+function syncAmt() { const i = $('#fAmt'); if (i) i.value = f.amount ? num(f.amount) : ''; $('#fKr').textContent = kr(f.amount); const p = $('#fPer'); if (p) p.innerHTML = perBox(); }
+document.addEventListener('input', ev => {
+  const id = ev.target.id;
+  if (id === 'dText' && df) {
+    const v = fitDiary(ev.target.value);
+    if (v !== ev.target.value) { const p = ev.target.selectionStart; ev.target.value = v; ev.target.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); }
+    df.text = v; $('#dCnt').innerHTML = cntHtml(lineInfo(v)); return;
+  }
+  if (id === 'dQ') {
+    dq = ev.target.value; dlimit = 30;
+    if (dper === 'm' && terms(dq).length) { dper = 'all'; const pos = ev.target.selectionStart; render(); const i = $('#dQ'); i.focus(); i.setSelectionRange(pos, pos); return; }
+    $('#dRes').innerHTML = diaryResults(); return;
+  }
+  if (!f) return;
+  if (id === 'fAmt') { f.amount = digits(ev.target.value); ev.target.value = f.amount ? num(f.amount) : ''; $('#fKr').textContent = kr(f.amount); const p = $('#fPer'); if (p) p.innerHTML = perBox(); }
+  if (id === 'fBox') { f.boxes = digits(ev.target.value); $('#fPer').innerHTML = perBox(); }
+  if (id === 'fMemo') f.memo = ev.target.value;
+  if (id === 'fNote') f.note = ev.target.value;
+});
+document.addEventListener('keydown', ev => {
+  if (ev.target.id === 'dText' && ev.key === 'Enter' && lineInfo(ev.target.value).lines >= 3) ev.preventDefault();
+  if (ev.target.id === 'pw' && ev.key === 'Enter') $('[data-act=login]').click();
+});
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'dFrom' || ev.target.id === 'dTo') { if (ev.target.id === 'dFrom') dfrom = ev.target.value; else dto = ev.target.value; dlimit = 30; $('#dRes').innerHTML = diaryResults(); return; }
+  if (ev.target.id === 'dDate' && df) { df.date = ev.target.value || today(); render(); } if (ev.target.id === 'fDate' && f) { f.date = ev.target.value; render(); } if (ev.target.id === 'rDate') { rDate = ev.target.value || today(); render(); } });
+$('#sizeBtn').addEventListener('click', () => {
+  const i = SIZES.findIndex(x => x[0] === size); size = SIZES[(i + 1) % SIZES.length][0]; applySize();
+  try { localStorage.setItem('farmSize', size); } catch (e) {}
+});
+
+function load(again) {
+  if (isAPI && !getKey()) { view = 'login'; render(); return; }
+  const rb = $('#refreshBtn'); rb.classList.add('spin');
+  if (view === 'login') { view = 'home'; DATA = null; render(); }
+  return api.call('getData').then(d => { DATA = d; if (d.demo) $('#demo').hidden = false; render(); if (again) toast('새로 불러왔어요'); })
+    .catch(e => {
+      if (e && e.auth) { setKey(''); DATA = null; loginMsg = e.message; view = 'login'; render(); return; }
+      if (DATA) toast('불러오지 못했어요. ' + (e && e.message || ''), 'err');
+      else $('#app').innerHTML = `<p class="empty">장부를 불러오지 못했어요.<br>${esc(e && e.message || '')}</p><button class="closeb" data-act="reload" type="button">다시 시도</button>`;
+    }).finally(() => rb.classList.remove('spin'));
+}
+$('#refreshBtn').addEventListener('click', () => { if (view !== 'login') load(true); });
+document.addEventListener('click', ev => { if (ev.target.closest('[data-act=reload]')) load(); });
+load();
+}
+</script>
+</body>
+</html>
