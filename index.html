@@ -33,7 +33,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:4px solid var(--blu);outline-offset:2px}
 .wrap{max-width:600px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 6px;max-width:600px;margin:0 auto}
-.top h1{margin:0;white-space:nowrap;font-size:min(1.45rem,8.5vw);font-weight:900;color:var(--grn);letter-spacing:-.02em}
+.top h1{margin:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:min(1.45rem,8.5vw);font-weight:900;color:var(--grn);letter-spacing:-.02em}
 .tb{display:flex;gap:8px;align-items:center;flex:none}
 .iconb{flex:none;width:48px;height:48px;border:2px solid var(--line);background:var(--bg);border-radius:14px;display:grid;place-items:center}
 .iconb svg{width:24px;height:24px}.iconb.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
@@ -103,7 +103,7 @@ input[type=date].txt{font-size:1.1rem}
 .toast.show{transform:none;opacity:1;visibility:visible;pointer-events:auto}.toast.err{background:var(--redbg);color:#fff}
 .toast button{flex:none;border:2px solid currentColor;background:none;border-radius:12px;padding:.3rem .7rem;font-weight:900;min-height:48px;white-space:nowrap}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.sheet{background:var(--bg);width:100%;max-width:600px;border-radius:24px 24px 0 0;padding:1.3rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom))}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;padding:1.3rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom))}
 .sheet .big{font-size:2rem;font-weight:900;margin:.2rem 0}
 .sheet dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;font-size:1.05rem;margin:.8rem 0}
 .sheet dt{font-weight:700;color:var(--sub)}.sheet dd{margin:0;font-weight:700}
@@ -135,8 +135,8 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .wl{display:inline-flex;align-items:center;gap:.25rem;font-size:.95rem;font-weight:700;color:var(--sub);margin-left:auto;white-space:nowrap}.wl svg{width:1.3rem;height:1.3rem}
 mark{background:#ffe27a;color:#111;border-radius:4px;padding:0 2px}
 .dbody{font-size:1.2rem;font-weight:700;white-space:pre-line;line-height:1.6;margin:.6rem 0 1rem}
-.mini{list-style:none;margin:0;padding:0}.mini li{display:flex;justify-content:space-between;gap:8px;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.98rem}
-.mini b{white-space:nowrap}
+.mini{list-style:none;margin:0;padding:0}.mini li{display:flex;flex-wrap:wrap;gap:2px 8px;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.98rem}
+.mini li span{flex:1 1 100%;overflow-wrap:anywhere}.mini b{margin-left:auto;white-space:nowrap;font-size:1.1rem}
 .chip.sm{min-height:2.9rem;padding:.2rem .85rem;font-size:.98rem}
 .chip.wxc{display:inline-flex;align-items:center;gap:.25rem}.chip.wxc svg{width:1.25rem;height:1.25rem}
 .chip.on.wxc svg *{stroke:currentColor}
@@ -161,10 +161,20 @@ mark{background:#ffe27a;color:#111;border-radius:4px;padding:0 2px}
 <script>
 {
 /* ▼ GitHub에 올릴 때만: Apps Script [새 배포(실행: 나, 액세스: 모든 사용자)] 주소를 따옴표 안에 넣으세요 */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxPh9P1JzxBqI4YJgVA2VY-l_dY-Js40R8SIoeKl1Cja20lOy0vzdNnVHjTR-KcCf4/exec';
+const API_URL = '';
 /* ▲ Apps Script 안에 붙여넣을 때는 비워 두세요 */
 const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
-const isAPI = !isGAS && /^https:\/\/script\.google\.com\//.test(API_URL);
+/* 공용 화면: 시트 메뉴의 QR(?api=주소)로 들어오면 이 휴대폰에 연결 주소를 저장 */
+(() => {
+  const a = new URLSearchParams(location.search).get('api');
+  if (a && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a)) {
+    try { if (localStorage.getItem('farmApi') !== a) { localStorage.setItem('farmApi', a); localStorage.removeItem('farmKey'); } } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+})();
+let API = API_URL; if (!API) { try { API = localStorage.getItem('farmApi') || ''; } catch (e) {} }
+const isAPI = !isGAS && /^https:\/\/script\.google\.com\//.test(API);
+const needConnect = !isGAS && !isAPI && /\.github\.io$/.test(location.hostname);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => Math.round(n || 0).toLocaleString('ko-KR');
@@ -188,7 +198,7 @@ function demoApi() {
     ['지출','대출상환',['대출원금상환'],'투자·상환'],['수입','판매(직거래)',['직거래 판매','파지·비품 판매'],'영농수입'],['수입','보조금',['정부·지자체 보조금'],'영농수입'],
     ['수입','기타수입',['기타수입'],'영농수입'],['수입','대출실행',['대출금 입금'],'자금조달'],['수입','자기자금투입',['자기자금 투입'],'자금조달'],['지출','외상상환',['외상 상환'],'외상상환']];
   const D = { cats: C.flatMap(([g, big, s, kind]) => s.map(small => ({ g, big, small, kind }))),
-    loans: ['토지담보대출', '아파트담보 생활안정자금', '마이너스통장(JINS)'], workers: ['근로자1', '근로자2'], tx: [], ship: [], canEdit: true, demo: true, creditReady: true, creditVendor: '둔내농협' };
+    loans: ['토지담보대출', '시설자금대출'], workers: ['근로자1', '근로자2'], tx: [], ship: [], canEdit: true, demo: true, creditReady: true, creditVendor: 'OO농협' };
   let row = 4, srow = 4;
   const now = new Date(), Y = now.getFullYear(), M = now.getMonth(), td = now.getDate();
   const dt = (d, back = 0) => ymd(new Date(Y, M - back, back ? d : Math.min(d, td)));
@@ -218,7 +228,7 @@ function demoApi() {
       D.tx = D.tx.filter(x => x.row !== o.row); return { ok: true, reverted: rv }; },
     repayCredit: o => { const op = D.tx.filter(x => x.credit && x.cstat === '미상환'); const total = op.reduce((a, x) => a + x.amount, 0);
       op.forEach(x => { x.cstat = '상환완료'; x.paid = o.date; });
-      D.tx.push({ row, date: o.date, small: '외상 상환', g: '지출', big: '외상상환', kind: '외상상환', amount: total, memo: '둔내농협 외상 ' + op.length + '건 상환', target: '', note: '', credit: false, cstat: '상환기록', paid: o.date });
+      D.tx.push({ row, date: o.date, small: '외상 상환', g: '지출', big: '외상상환', kind: '외상상환', amount: total, memo: 'OO농협 외상 ' + op.length + '건 상환', target: '', note: '', credit: false, cstat: '상환기록', paid: o.date });
       return { row: row++, total, rows: op.map(x => x.row) }; },
     deleteShip: o => { D.ship = D.ship.filter(x => x.row !== o.row); return true; },
     updateTx: o => { const c = D.cats.find(x => x.small === o.small); const t = D.tx.find(x => x.row === o.row); Object.assign(t, { date: o.date, small: o.small, amount: o.amount, memo: o.memo, note: o.note, target: o.target, credit: !!o.credit, cstat: o.credit ? '미상환' : '', g: c.g, big: c.big, kind: c.kind }); return o.row; },
@@ -233,7 +243,7 @@ const api = isGAS
   ? { call: (fn, a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](a)) }
   : isAPI ? { call: async (fn, a) => {
       let r;
-      try { r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: getKey(), fn, arg: a }) }); }
+      try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: getKey(), fn, arg: a }) }); }
       catch (e) { throw new Error('인터넷 연결을 확인해 주세요.'); }
       const j = await r.json();
       if (!j.ok) { const e = new Error(j.error === 'AUTH' ? '비밀번호가 맞지 않아요.' : j.error); e.auth = j.error === 'AUTH'; throw e; }
@@ -526,6 +536,15 @@ async function delDiary(row) {
     DATA.diary = DATA.diary.filter(x => x.row !== e.row); $('#modal').innerHTML = ''; render(); toast('일기를 지웠어요');
   } catch (err) { toast('지우지 못했어요. ' + (err && err.message || ''), 'err'); }
 }
+function setName(n) {
+  n = String(n || '').trim() || '농사 장부';
+  const h = $('.top h1'), long = n.length > 6; h.textContent = n; h.style.fontSize = long ? 'min(1.25rem,6vw)' : ''; h.style.whiteSpace = long ? 'normal' : ''; h.style.lineHeight = long ? '1.2' : ''; document.title = n;
+}
+function vNoConn() {
+  return `<h2 style="margin-top:1.2rem">아직 연결되지 않았어요</h2>
+   <p style="font-size:1.1rem;font-weight:700;line-height:1.6">PC에서 장부 시트를 열고<br>메뉴 <b>[🍅 농사 장부 → ② 휴대폰 연결하기]</b>를 누른 뒤,<br>나오는 QR을 이 휴대폰 카메라로 찍어 주세요.</p>
+   <p class="note">한 번 연결하면 이 휴대폰이 기억해요.</p>`;
+}
 function vLogin() {
   return `<h2 style="margin-top:1.2rem">비밀번호를 넣어 주세요</h2>
    <p class="note" style="font-size:.95rem">처음 한 번만 넣으면 이 휴대폰이 기억해요.</p>
@@ -536,7 +555,7 @@ function vLogin() {
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === ({ form: 'add', repay: 'home', dform: 'diary' }[view] || view)));
-  $('#app').innerHTML = view === 'login' ? vLogin() : !DATA ? '<p class="loading">장부를 불러오는 중…</p>' :
+  $('#app').innerHTML = view === 'noconn' ? vNoConn() : view === 'login' ? vLogin() : !DATA ? '<p class="loading">장부를 불러오는 중…</p>' :
     ({ home: vHome, add: vAdd, form: vForm, list: vList, sum: vSum, repay: vRepay, diary: vDiary, dform: vDForm }[view])();
 }
 
@@ -719,10 +738,11 @@ $('#sizeBtn').addEventListener('click', () => {
 });
 
 function load(again) {
+  if (needConnect) { view = 'noconn'; render(); return; }
   if (isAPI && !getKey()) { view = 'login'; render(); return; }
   const rb = $('#refreshBtn'); rb.classList.add('spin');
   if (view === 'login') { view = 'home'; DATA = null; render(); }
-  return api.call('getData').then(d => { DATA = d; if (d.demo) $('#demo').hidden = false; render(); if (again) toast('새로 불러왔어요'); })
+  return api.call('getData').then(d => { DATA = d; if (d.demo) $('#demo').hidden = false; setName(d.farmName); render(); if (again) toast('새로 불러왔어요'); })
     .catch(e => {
       if (e && e.auth) { setKey(''); DATA = null; loginMsg = e.message; view = 'login'; render(); return; }
       if (DATA) toast('불러오지 못했어요. ' + (e && e.message || ''), 'err');
